@@ -1,0 +1,1041 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full bg-slate-950 text-slate-100">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>StartupTracker — Collaborative Founder Idea & Validation Matrix</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              200: '#c7d2fe',
+              300: '#a5b4fc',
+              400: '#818cf8',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+              800: '#3730a3',
+              900: '#312e81',
+              950: '#1e1b4b',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Supabase JS CDN (v2) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- Confetti for celebrate milestones -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
+
+  <!-- App Styles -->
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="h-full flex flex-col bg-slate-950 text-slate-100 selection:bg-brand-500 selection:text-white">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
+
+  <!-- ================= AUTH VIEW ================= -->
+  <div id="view-auth" class="flex-1 flex items-center justify-center p-4 sm:p-6 lg:p-8 min-h-screen">
+    <div class="w-full max-w-md">
+      <!-- Logo & Heading -->
+      <div class="text-center mb-8">
+        <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-tr from-brand-600 to-indigo-400 shadow-xl shadow-brand-500/20 mb-4">
+          <i data-lucide="rocket" class="w-8 h-8 text-white"></i>
+        </div>
+        <h1 class="text-3xl font-extrabold tracking-tight text-white">StartupTracker</h1>
+        <p class="text-slate-400 mt-2 text-sm">Validate with rigor. Benchmark with peers. Build with conviction.</p>
+      </div>
+
+      <!-- Auth Card -->
+      <div class="glass-panel p-6 sm:p-8 rounded-2xl shadow-2xl border border-slate-800">
+        <!-- Auth Tabs -->
+        <div class="flex border-b border-slate-800 mb-6">
+          <button id="auth-tab-login" class="flex-1 pb-3 text-sm font-semibold text-brand-400 border-b-2 border-brand-500 transition-colors" onclick="switchAuthTab('login')">
+            Sign In
+          </button>
+          <button id="auth-tab-signup" class="flex-1 pb-3 text-sm font-semibold text-slate-400 border-b-2 border-transparent hover:text-slate-200 transition-colors" onclick="switchAuthTab('signup')">
+            Create Account
+          </button>
+        </div>
+
+        <!-- Auth Form -->
+        <form id="auth-form" onsubmit="handleAuthSubmit(event)" class="space-y-4">
+          <div id="auth-name-container" class="hidden">
+            <label class="block text-xs font-medium text-slate-300 uppercase tracking-wider mb-1" for="auth-name">Full Name</label>
+            <div class="relative">
+              <i data-lucide="user" class="w-4 h-4 text-slate-500 absolute left-3 top-3"></i>
+              <input type="text" id="auth-name" placeholder="Alex Chen" class="w-full pl-10 pr-4 py-2 bg-slate-900 border border-slate-700 rounded-xl text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm">
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-slate-300 uppercase tracking-wider mb-1" for="auth-email">Email Address</label>
+            <div class="relative">
+              <i data-lucide="mail" class="w-4 h-4 text-slate-500 absolute left-3 top-3"></i>
+              <input type="email" id="auth-email" required placeholder="founder@startup.com" class="w-full pl-10 pr-4 py-2 bg-slate-900 border border-slate-700 rounded-xl text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm">
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-slate-300 uppercase tracking-wider mb-1" for="auth-password">Password</label>
+            <div class="relative">
+              <i data-lucide="lock" class="w-4 h-4 text-slate-500 absolute left-3 top-3"></i>
+              <input type="password" id="auth-password" required minlength="6" placeholder="••••••••" class="w-full pl-10 pr-4 py-2 bg-slate-900 border border-slate-700 rounded-xl text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm">
+            </div>
+            <p id="password-hint" class="text-xs text-slate-500 mt-1 hidden">Must be at least 6 characters</p>
+          </div>
+
+          <button type="submit" id="auth-submit-btn" class="w-full py-2.5 px-4 bg-brand-600 hover:bg-brand-500 text-white font-medium rounded-xl text-sm transition-colors shadow-lg shadow-brand-600/30 flex items-center justify-center gap-2 mt-2">
+            <span id="auth-btn-text">Sign In</span>
+            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+          </button>
+        </form>
+
+        <div class="mt-6 pt-6 border-t border-slate-800/80 text-center text-xs text-slate-400">
+          <p class="flex items-center justify-center gap-1.5 text-emerald-400 font-medium mb-1">
+            <span class="inline-block w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            Connected to Supabase PostgreSQL & Auth
+          </p>
+          <p class="text-slate-500">Realtime collaboration enabled across all team devices.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= APP SHELL (AUTHENTICATED) ================= -->
+  <div id="view-app" class="hidden flex-1 flex flex-col min-h-screen">
+    
+    <!-- Top Navbar -->
+    <header class="sticky top-0 z-40 bg-slate-950/80 backdrop-blur-md border-b border-slate-800">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex items-center justify-between h-16">
+          
+          <!-- Brand & Realtime Indicator -->
+          <div class="flex items-center gap-4">
+            <div class="flex items-center gap-2.5 cursor-pointer" onclick="navigateTo('overview')">
+              <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-brand-600 to-indigo-400 flex items-center justify-center shadow-md shadow-brand-500/20">
+                <i data-lucide="rocket" class="w-5 h-5 text-white"></i>
+              </div>
+              <span class="text-lg font-bold tracking-tight text-white hidden sm:inline">StartupTracker</span>
+            </div>
+
+            <!-- Live sync badge -->
+            <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-950/60 border border-emerald-800/60 text-emerald-400 text-xs font-medium">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+              <span class="hidden md:inline">Live Team Sync</span>
+            </div>
+          </div>
+
+          <!-- Main Nav Tabs -->
+          <nav class="flex items-center gap-1 sm:gap-2">
+            <button id="nav-overview" onclick="navigateTo('overview')" class="px-3 py-1.5 rounded-lg text-sm font-medium text-slate-300 hover:text-white hover:bg-slate-900 transition-colors flex items-center gap-1.5">
+              <i data-lucide="layout-grid" class="w-4 h-4"></i>
+              <span class="hidden sm:inline">Dashboard</span>
+            </button>
+            <button id="nav-dossier" onclick="navigateTo('dossier')" class="px-3 py-1.5 rounded-lg text-sm font-medium text-slate-400 hover:text-white hover:bg-slate-900 transition-colors flex items-center gap-1.5">
+              <i data-lucide="file-text" class="w-4 h-4"></i>
+              <span class="hidden sm:inline">Research Dossier</span>
+            </button>
+            <button id="nav-matrix" onclick="navigateTo('matrix')" class="px-3 py-1.5 rounded-lg text-sm font-medium text-slate-400 hover:text-white hover:bg-slate-900 transition-colors flex items-center gap-1.5">
+              <i data-lucide="award" class="w-4 h-4"></i>
+              <span class="hidden sm:inline">Peer Matrix</span>
+            </button>
+          </nav>
+
+          <!-- User Actions -->
+          <div class="flex items-center gap-2 sm:gap-3">
+            <button onclick="openCreateIdeaModal()" class="px-3 py-1.5 sm:px-4 sm:py-2 bg-brand-600 hover:bg-brand-500 text-white font-medium rounded-xl text-xs sm:text-sm transition-colors shadow-lg shadow-brand-600/20 flex items-center gap-1.5">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              <span>New Idea</span>
+            </button>
+
+            <!-- User Menu -->
+            <div class="flex items-center gap-2 pl-2 border-l border-slate-800">
+              <div id="user-avatar" class="w-8 h-8 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center font-bold text-xs text-brand-300" title="Signed in user">
+                U
+              </div>
+              <div class="hidden xl:block text-left">
+                <div id="user-display-name" class="text-xs font-semibold text-slate-200 truncate max-w-[120px]">Founder</div>
+                <div id="user-display-email" class="text-[10px] text-slate-500 truncate max-w-[120px]">email</div>
+              </div>
+              <button onclick="handleSignOut()" title="Sign Out" class="p-1.5 text-slate-400 hover:text-rose-400 hover:bg-slate-900 rounded-lg transition-colors">
+                <i data-lucide="log-out" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </header>
+
+    <!-- App Body Content -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+      <!-- ================= 1. TEAM OVERVIEW DASHBOARD ================= -->
+      <section id="section-overview" class="space-y-6">
+        
+        <!-- Header Banner & Stats -->
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <h1 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">Team Innovation Workspace</h1>
+            <p class="text-slate-400 text-sm mt-1">Shared startup pipeline, real customer evidence, and weekly accountability.</p>
+          </div>
+          <div class="flex items-center gap-3">
+            <button onclick="seedSampleIdeasIfEmpty()" id="btn-seed-sample" class="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 border border-slate-700 rounded-xl text-xs text-slate-300 flex items-center gap-1.5 transition-colors">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-400"></i>
+              <span>Add Demo Idea</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Metric KPI Cards -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="glass-card p-4 sm:p-5 rounded-2xl border border-slate-800">
+            <div class="flex items-center justify-between text-slate-400 mb-2">
+              <span class="text-xs uppercase font-semibold tracking-wider">Startup Ideas</span>
+              <div class="p-2 rounded-xl bg-brand-950 text-brand-400">
+                <i data-lucide="lightbulb" class="w-4 h-4"></i>
+              </div>
+            </div>
+            <div id="stat-total-ideas" class="text-2xl sm:text-3xl font-bold text-white">0</div>
+            <div class="text-xs text-slate-400 mt-1 flex items-center gap-1">
+              <span class="text-brand-400 font-medium">Across all friends</span>
+            </div>
+          </div>
+
+          <div class="glass-card p-4 sm:p-5 rounded-2xl border border-slate-800">
+            <div class="flex items-center justify-between text-slate-400 mb-2">
+              <span class="text-xs uppercase font-semibold tracking-wider">Customer Touchpoints</span>
+              <div class="p-2 rounded-xl bg-emerald-950 text-emerald-400">
+                <i data-lucide="phone-call" class="w-4 h-4"></i>
+              </div>
+            </div>
+            <div id="stat-total-touchpoints" class="text-2xl sm:text-3xl font-bold text-emerald-400">0</div>
+            <div class="text-xs text-slate-400 mt-1">Interviews, tests & observations</div>
+          </div>
+
+          <div class="glass-card p-4 sm:p-5 rounded-2xl border border-slate-800">
+            <div class="flex items-center justify-between text-slate-400 mb-2">
+              <span class="text-xs uppercase font-semibold tracking-wider">Validated Assumptions</span>
+              <div class="p-2 rounded-xl bg-indigo-950 text-indigo-400">
+                <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+              </div>
+            </div>
+            <div id="stat-validated-assumptions" class="text-2xl sm:text-3xl font-bold text-indigo-400">0</div>
+            <div id="stat-assumptions-sub" class="text-xs text-slate-400 mt-1">0 invalidated, 0 pending</div>
+          </div>
+
+          <div class="glass-card p-4 sm:p-5 rounded-2xl border border-slate-800">
+            <div class="flex items-center justify-between text-slate-400 mb-2">
+              <span class="text-xs uppercase font-semibold tracking-wider">Commitment Signals</span>
+              <div class="p-2 rounded-xl bg-amber-950 text-amber-400">
+                <i data-lucide="gem" class="w-4 h-4"></i>
+              </div>
+            </div>
+            <div id="stat-commitment-signals" class="text-2xl sm:text-3xl font-bold text-amber-400">0</div>
+            <div class="text-xs text-slate-400 mt-1">Pre-orders, LOIs & warm intros</div>
+          </div>
+        </div>
+
+        <!-- Filter & Search Bar -->
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-2">
+          <div class="relative flex-1 max-w-md">
+            <i data-lucide="search" class="w-4 h-4 text-slate-500 absolute left-3 top-3"></i>
+            <input type="text" id="overview-search" oninput="filterIdeasGrid()" placeholder="Search ideas by title, pain, target user, or owner..." class="w-full pl-10 pr-4 py-2 bg-slate-900 border border-slate-800 rounded-xl text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-500">
+          </div>
+
+          <div class="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0">
+            <select id="overview-filter-status" onchange="filterIdeasGrid()" class="px-3 py-2 bg-slate-900 border border-slate-800 rounded-xl text-xs sm:text-sm text-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500">
+              <option value="ALL">All Stages</option>
+              <option value="Ideation">Ideation</option>
+              <option value="Validating">Validating</option>
+              <option value="Building">Building</option>
+              <option value="Launched">Launched</option>
+              <option value="Archived">Archived</option>
+            </select>
+
+            <select id="overview-filter-pain" onchange="filterIdeasGrid()" class="px-3 py-2 bg-slate-900 border border-slate-800 rounded-xl text-xs sm:text-sm text-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500">
+              <option value="ALL">All Types</option>
+              <option value="Painkiller">Painkiller</option>
+              <option value="Vitamin">Vitamin</option>
+            </select>
+
+            <select id="overview-filter-owner" onchange="filterIdeasGrid()" class="px-3 py-2 bg-slate-900 border border-slate-800 rounded-xl text-xs sm:text-sm text-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500">
+              <option value="ALL">All Founders</option>
+              <option value="ME">My Ideas</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Ideas Grid -->
+        <div id="ideas-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 pt-2">
+          <!-- Populated by JavaScript -->
+        </div>
+
+        <!-- Empty State (if no ideas) -->
+        <div id="ideas-empty-state" class="hidden text-center py-16 px-4 glass-card rounded-2xl border border-slate-800">
+          <div class="w-16 h-16 rounded-2xl bg-slate-900 text-slate-500 flex items-center justify-center mx-auto mb-4">
+            <i data-lucide="compass" class="w-8 h-8"></i>
+          </div>
+          <h3 class="text-lg font-bold text-white">No Startup Ideas Yet</h3>
+          <p class="text-slate-400 text-sm mt-1 max-w-md mx-auto">Kick off your cohort! Create your first startup idea or load demo entries to explore the standardized 5-module framework.</p>
+          <div class="mt-6 flex items-center justify-center gap-3">
+            <button onclick="openCreateIdeaModal()" class="px-4 py-2 bg-brand-600 hover:bg-brand-500 text-white font-medium rounded-xl text-sm transition-colors shadow-lg shadow-brand-600/30 flex items-center gap-2">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              <span>Create First Idea</span>
+            </button>
+            <button onclick="seedSampleIdeasIfEmpty()" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium rounded-xl text-sm transition-colors">
+              Load Demo Template
+            </button>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- ================= 2. IDEA RESEARCH DOSSIER VIEW ================= -->
+      <section id="section-dossier" class="hidden space-y-6">
+        
+        <!-- Dossier Header & Quick Controls -->
+        <div id="dossier-header-container" class="glass-card p-6 rounded-2xl border border-slate-800 space-y-4">
+          <!-- Populated by renderDossierHeader() -->
+        </div>
+
+        <!-- Dossier Sub-Tabs -->
+        <div class="border-b border-slate-800 flex items-center gap-2 overflow-x-auto pb-1 text-sm font-medium">
+          <button id="dossier-tab-c-problem" onclick="switchDossierTab('c-problem')" class="dossier-tab-btn px-4 py-2 rounded-t-xl text-brand-400 border-b-2 border-brand-500 whitespace-nowrap flex items-center gap-2">
+            <i data-lucide="users" class="w-4 h-4"></i>
+            <span>1. Customer & Problem</span>
+          </button>
+          <button id="dossier-tab-c-market" onclick="switchDossierTab('c-market')" class="dossier-tab-btn px-4 py-2 rounded-t-xl text-slate-400 border-b-2 border-transparent hover:text-slate-200 whitespace-nowrap flex items-center gap-2">
+            <i data-lucide="trending-up" class="w-4 h-4"></i>
+            <span>2. Market & GTM</span>
+          </button>
+          <button id="dossier-tab-c-competition" onclick="switchDossierTab('c-competition')" class="dossier-tab-btn px-4 py-2 rounded-t-xl text-slate-400 border-b-2 border-transparent hover:text-slate-200 whitespace-nowrap flex items-center gap-2">
+            <i data-lucide="shield" class="w-4 h-4"></i>
+            <span>3. Competition & Moat</span>
+          </button>
+          <button id="dossier-tab-c-economics" onclick="switchDossierTab('c-economics')" class="dossier-tab-btn px-4 py-2 rounded-t-xl text-slate-400 border-b-2 border-transparent hover:text-slate-200 whitespace-nowrap flex items-center gap-2">
+            <i data-lucide="dollar-sign" class="w-4 h-4"></i>
+            <span>4. Unit Economics</span>
+          </button>
+          <button id="dossier-tab-c-execution" onclick="switchDossierTab('c-execution')" class="dossier-tab-btn px-4 py-2 rounded-t-xl text-slate-400 border-b-2 border-transparent hover:text-slate-200 whitespace-nowrap flex items-center gap-2">
+            <i data-lucide="hammer" class="w-4 h-4"></i>
+            <span>5. V1 Execution</span>
+          </button>
+          <button id="dossier-tab-c-evidence" onclick="switchDossierTab('c-evidence')" class="dossier-tab-btn px-4 py-2 rounded-t-xl text-slate-400 border-b-2 border-transparent hover:text-slate-200 whitespace-nowrap flex items-center gap-2">
+            <i data-lucide="check-check" class="w-4 h-4"></i>
+            <span>Evidence & Hypotheses</span>
+          </button>
+          <button id="dossier-tab-c-sprints" onclick="switchDossierTab('c-sprints')" class="dossier-tab-btn px-4 py-2 rounded-t-xl text-slate-400 border-b-2 border-transparent hover:text-slate-200 whitespace-nowrap flex items-center gap-2">
+            <i data-lucide="calendar" class="w-4 h-4"></i>
+            <span>Sprint Logs</span>
+          </button>
+          <button id="dossier-tab-c-reviews" onclick="switchDossierTab('c-reviews')" class="dossier-tab-btn px-4 py-2 rounded-t-xl text-slate-400 border-b-2 border-transparent hover:text-slate-200 whitespace-nowrap flex items-center gap-2">
+            <i data-lucide="star" class="w-4 h-4"></i>
+            <span>Peer Reviews</span>
+          </button>
+        </div>
+
+        <!-- Dossier Sub-Panes -->
+        <div id="dossier-panes-container">
+          <!-- Module 1: Customer & Problem Discovery -->
+          <div id="pane-c-problem" class="dossier-pane space-y-6"></div>
+
+          <!-- Module 2: Market & Distribution -->
+          <div id="pane-c-market" class="dossier-pane hidden space-y-6"></div>
+
+          <!-- Module 3: Competition & Moat -->
+          <div id="pane-c-competition" class="dossier-pane hidden space-y-6"></div>
+
+          <!-- Module 4: Business Model & Unit Economics -->
+          <div id="pane-c-economics" class="dossier-pane hidden space-y-6"></div>
+
+          <!-- Module 5: Execution & Feasibility -->
+          <div id="pane-c-execution" class="dossier-pane hidden space-y-6"></div>
+
+          <!-- Module 6: Evidence & Hypothesis Tracker -->
+          <div id="pane-c-evidence" class="dossier-pane hidden space-y-6"></div>
+
+          <!-- Module 7: Sprint Logs -->
+          <div id="pane-c-sprints" class="dossier-pane hidden space-y-6"></div>
+
+          <!-- Module 8: Peer Reviews -->
+          <div id="pane-c-reviews" class="dossier-pane hidden space-y-6"></div>
+        </div>
+
+      </section>
+
+      <!-- ================= 3. PEER COMPARISON & RANKING MATRIX ================= -->
+      <section id="section-matrix" class="hidden space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h1 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">End-of-Break Peer Matrix</h1>
+            <p class="text-slate-400 text-sm mt-1">Weighted peer evaluation across 5 institutional criteria and key financial benchmarks.</p>
+          </div>
+          <button onclick="window.print()" class="px-3 py-2 bg-slate-900 hover:bg-slate-800 border border-slate-700 rounded-xl text-xs sm:text-sm text-slate-200 flex items-center gap-2 transition-colors">
+            <i data-lucide="printer" class="w-4 h-4"></i>
+            <span>Export / Print Matrix</span>
+          </button>
+        </div>
+
+        <!-- Weighted Criteria Info Banner -->
+        <div class="glass-card p-4 rounded-xl border border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-300">
+          <span class="font-semibold text-white uppercase tracking-wider">Scoring Weights:</span>
+          <span class="px-2.5 py-1 rounded-md bg-indigo-950/80 border border-indigo-800/50 text-indigo-300">Customer Demand (30%)</span>
+          <span class="px-2.5 py-1 rounded-md bg-indigo-950/80 border border-indigo-800/50 text-indigo-300">Market Potential (20%)</span>
+          <span class="px-2.5 py-1 rounded-md bg-indigo-950/80 border border-indigo-800/50 text-indigo-300">Unit Economics (20%)</span>
+          <span class="px-2.5 py-1 rounded-md bg-indigo-950/80 border border-indigo-800/50 text-indigo-300">Team-Idea Fit & Speed (20%)</span>
+          <span class="px-2.5 py-1 rounded-md bg-indigo-950/80 border border-indigo-800/50 text-indigo-300">Defensibility (10%)</span>
+        </div>
+
+        <!-- Leaderboard Podium -->
+        <div id="matrix-podium" class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
+          <!-- Populated by renderMatrix() -->
+        </div>
+
+        <!-- Comparison Table -->
+        <div class="glass-card rounded-2xl border border-slate-800 overflow-hidden shadow-xl">
+          <div class="p-4 border-b border-slate-800 flex items-center justify-between">
+            <h3 class="font-bold text-white text-base">Full Side-by-Side Benchmark Table</h3>
+            <span class="text-xs text-slate-400">Ranked by Weighted Peer Score</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm text-slate-300">
+              <thead class="bg-slate-900/90 text-xs uppercase tracking-wider text-slate-400 font-semibold border-b border-slate-800">
+                <tr>
+                  <th scope="col" class="py-3.5 px-4">Rank & Idea</th>
+                  <th scope="col" class="py-3.5 px-4 text-center">Weighted Score</th>
+                  <th scope="col" class="py-3.5 px-4">Pain / Moat</th>
+                  <th scope="col" class="py-3.5 px-4 text-right">Target SOM</th>
+                  <th scope="col" class="py-3.5 px-4 text-right">Gross Margin %</th>
+                  <th scope="col" class="py-3.5 px-4 text-center">LTV : CAC</th>
+                  <th scope="col" class="py-3.5 px-4 text-center">V1 Timeline</th>
+                  <th scope="col" class="py-3.5 px-4 text-center">Evidence / Signals</th>
+                  <th scope="col" class="py-3.5 px-4 text-center">Action</th>
+                </tr>
+              </thead>
+              <tbody id="matrix-table-body" class="divide-y divide-slate-800/70">
+                <!-- Populated by renderMatrix() -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </section>
+
+    </main>
+
+  </div>
+
+  <!-- ================= MODALS CONTAINER ================= -->
+
+  <!-- 1. CREATE / EDIT IDEA MODAL (Full 5-Module Form) -->
+  <div id="modal-idea" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-6">
+    <div class="glass-panel w-full max-w-4xl rounded-2xl border border-slate-800 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      
+      <!-- Modal Header -->
+      <div class="p-5 border-b border-slate-800 flex items-center justify-between bg-slate-900/60">
+        <div>
+          <h2 id="modal-idea-title" class="text-lg sm:text-xl font-bold text-white">New Startup Research Profile</h2>
+          <p class="text-xs text-slate-400 mt-0.5">Fill out the standardized 5 modules to build conviction.</p>
+        </div>
+        <button onclick="closeModal('modal-idea')" class="p-2 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition-colors">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Module Navigation inside Modal -->
+      <div class="border-b border-slate-800 bg-slate-900/40 px-5 flex items-center gap-2 overflow-x-auto text-xs font-medium">
+        <button type="button" onclick="switchModalFormTab('m-general')" id="modal-tab-m-general" class="modal-form-tab py-3 px-3 text-brand-400 border-b-2 border-brand-500 whitespace-nowrap">
+          Overview
+        </button>
+        <button type="button" onclick="switchModalFormTab('m-problem')" id="modal-tab-m-problem" class="modal-form-tab py-3 px-3 text-slate-400 border-b-2 border-transparent hover:text-slate-200 whitespace-nowrap">
+          1. Customer & Problem
+        </button>
+        <button type="button" onclick="switchModalFormTab('m-market')" id="modal-tab-m-market" class="modal-form-tab py-3 px-3 text-slate-400 border-b-2 border-transparent hover:text-slate-200 whitespace-nowrap">
+          2. Market & GTM
+        </button>
+        <button type="button" onclick="switchModalFormTab('m-moat')" id="modal-tab-m-moat" class="modal-form-tab py-3 px-3 text-slate-400 border-b-2 border-transparent hover:text-slate-200 whitespace-nowrap">
+          3. Moat Strategy
+        </button>
+        <button type="button" onclick="switchModalFormTab('m-economics')" id="modal-tab-m-economics" class="modal-form-tab py-3 px-3 text-slate-400 border-b-2 border-transparent hover:text-slate-200 whitespace-nowrap">
+          4. Economics & Pricing
+        </button>
+        <button type="button" onclick="switchModalFormTab('m-execution')" id="modal-tab-m-execution" class="modal-form-tab py-3 px-3 text-slate-400 border-b-2 border-transparent hover:text-slate-200 whitespace-nowrap">
+          5. V1 Execution
+        </button>
+      </div>
+
+      <!-- Modal Form Body -->
+      <form id="form-idea" onsubmit="handleSaveIdea(event)" class="p-6 overflow-y-auto space-y-6 flex-1 text-sm">
+        <input type="hidden" id="idea-edit-id" value="">
+
+        <!-- Tab 0: General Overview -->
+        <div id="modal-pane-m-general" class="modal-pane space-y-4">
+          <div>
+            <label class="block text-xs font-semibold uppercase text-slate-300 mb-1" for="idea-title">Startup Idea Name *</label>
+            <input type="text" id="idea-title" required placeholder="e.g. Docuflow, SupaHire, InfraPulse..." class="w-full px-4 py-2.5 bg-slate-900 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm">
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold uppercase text-slate-300 mb-1" for="idea-tagline">One-Sentence Elevator Pitch / Tagline *</label>
+            <input type="text" id="idea-tagline" required placeholder="e.g. Automated SOC2 compliance monitoring for seed-stage B2B SaaS" class="w-full px-4 py-2.5 bg-slate-900 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm">
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold uppercase text-slate-300 mb-1" for="idea-status">Current Pipeline Stage</label>
+              <select id="idea-status" class="w-full px-4 py-2.5 bg-slate-900 border border-slate-700 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm">
+                <option value="Ideation">Ideation (Formulating Concept)</option>
+                <option value="Validating">Validating (Conducting Customer Discovery)</option>
+                <option value="Building">Building (V1 MVP in Progress)</option>
+                <option value="Launched">Launched (Live in Market)</option>
+                <option value="Archived">Archived (Deprioritized)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold uppercase text-slate-300 mb-1">Pain Classification</label>
+              <div class="grid grid-cols-2 gap-2">
+                <label class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-700 bg-slate-900/60 cursor-pointer hover:border-slate-600">
+                  <input type="radio" name="idea-pain" value="Painkiller" checked class="text-brand-500 focus:ring-brand-500">
+                  <span class="text-xs font-semibold text-rose-400">Painkiller (Must-have)</span>
+                </label>
+                <label class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-700 bg-slate-900/60 cursor-pointer hover:border-slate-600">
+                  <input type="radio" name="idea-pain" value="Vitamin" class="text-brand-500 focus:ring-brand-500">
+                  <span class="text-xs font-semibold text-emerald-400">Vitamin (Nice-to-have)</span>
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 1: Customer & Problem Discovery -->
+        <div id="modal-pane-m-problem" class="modal-pane hidden space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold uppercase text-slate-300 mb-1" for="idea-target-user">Target User (Day-to-day user)</label>
+              <textarea id="idea-target-user" rows="3" placeholder="Who actually uses the tool? e.g. Staff DevOps engineers, Junior recruiting coordinators..." class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm"></textarea>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold uppercase text-slate-300 mb-1" for="idea-economic-buyer">Economic Buyer (Holds the budget)</label>
+              <textarea id="idea-economic-buyer" rows="3" placeholder="Who signs the PO / credit card? e.g. VP of Engineering, Head of HR, CFO..." class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm"></textarea>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold uppercase text-slate-300 mb-1" for="idea-alternatives">Current Alternatives</label>
+            <textarea id="idea-alternatives" rows="2" placeholder="What are they currently doing today? (Spreadsheets, manual internal scripts, legacy vendors, doing nothing)" class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm"></textarea>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold uppercase text-slate-300 mb-1" for="idea-switching-friction">Switching Friction & Inertia</label>
+            <textarea id="idea-switching-friction" rows="2" placeholder="Why haven't they switched yet? Training cost, compliance blockers, vendor lock-in, data migration inertia?" class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm"></textarea>
+          </div>
+        </div>
+
+        <!-- Tab 2: Market & Distribution -->
+        <div id="modal-pane-m-market" class="modal-pane hidden space-y-4">
+          <div class="p-3 bg-brand-950/40 rounded-xl border border-brand-800/40 text-xs text-brand-300">
+            <strong>Bottom-up Sizing:</strong> Enter bottom-up dollar figures for Total Addressable Market (TAM), Serviceable Addressable Market (SAM), and Serviceable Obtainable Market (SOM).
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label class="block text-xs font-semibold uppercase text-slate-300 mb-1" for="idea-tam">TAM ($)</label>
+              <div class="relative">
+                <span class="absolute left-3 top-2.5 text-slate-500">$</span>
+                <input type="number" id="idea-tam" min="0" step="1000" placeholder="1000000000" class="w-full pl-8 pr-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm">
+              </div>
+              <span class="text-[10px] text-slate-500 mt-1 block">Total Addressable Market</span>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold uppercase text-slate-300 mb-1" for="idea-sam">SAM ($)</label>
+              <div class="relative">
+                <span class="absolute left-3 top-2.5 text-slate-500">$</span>
+                <input type="number" id="idea-sam" min="0" step="1000" placeholder="250000000" class="w-full pl-8 pr-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm">
+              </div>
+              <span class="text-[10px] text-slate-500 mt-1 block">Serviceable Addressable Market</span>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold uppercase text-slate-300 mb-1" for="idea-som">SOM ($ Year 1-3)</label>
+              <div class="relative">
+                <span class="absolute left-3 top-2.5 text-slate-500">$</span>
+                <input type="number" id="idea-som" min="0" step="1000" placeholder="5000000" class="w-full pl-8 pr-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm">
+              </div>
+              <span class="text-[10px] text-slate-500 mt-1 block">Serviceable Obtainable Market</span>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold uppercase text-slate-300 mb-1" for="idea-why-now">"Why Now?" Market Catalyst</label>
+            <textarea id="idea-why-now" rows="2" placeholder="What regulatory change, tech breakthrough (e.g. LLMs, cheap sensors), or behavior shift made this possible in 2026?" class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm"></textarea>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold uppercase text-slate-300 mb-1" for="idea-catalyst-urls">Market Catalyst Source URLs (Comma separated)</label>
+            <input type="text" id="idea-catalyst-urls" placeholder="https://gartner.com/report, https://techcrunch.com/article..." class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm">
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold uppercase text-slate-300 mb-1" for="idea-gtm-channels">Primary Go-To-Market (GTM) Channels</label>
+            <input type="text" id="idea-gtm-channels" placeholder="e.g. Outbound Cold Email, Open Source Community, Product-Led Growth, SEO & programmatic content" class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm">
+          </div>
+        </div>
+
+        <!-- Tab 3: Competition & Moat -->
+        <div id="modal-pane-m-moat" class="modal-pane hidden space-y-4">
+          <div>
+            <label class="block text-xs font-semibold uppercase text-slate-300 mb-2">Selectable Moat Types (Check all that apply)</label>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+              <label class="flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-800 bg-slate-900/60 cursor-pointer hover:border-slate-700">
+                <input type="checkbox" name="moat-type" value="Network Effects" class="rounded text-brand-500 focus:ring-brand-500">
+                <span class="text-slate-200 font-medium">Network Effects</span>
+              </label>
+              <label class="flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-800 bg-slate-900/60 cursor-pointer hover:border-slate-700">
+                <input type="checkbox" name="moat-type" value="Proprietary Tech/IP" class="rounded text-brand-500 focus:ring-brand-500">
+                <span class="text-slate-200 font-medium">Proprietary Tech / IP</span>
+              </label>
+              <label class="flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-800 bg-slate-900/60 cursor-pointer hover:border-slate-700">
+                <input type="checkbox" name="moat-type" value="Switching Costs" class="rounded text-brand-500 focus:ring-brand-500">
+                <span class="text-slate-200 font-medium">High Switching Costs</span>
+              </label>
+              <label class="flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-800 bg-slate-900/60 cursor-pointer hover:border-slate-700">
+                <input type="checkbox" name="moat-type" value="Scale/Supply Chain" class="rounded text-brand-500 focus:ring-brand-500">
+                <span class="text-slate-200 font-medium">Scale & Supply Chain Advantage</span>
+              </label>
+              <label class="flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-800 bg-slate-900/60 cursor-pointer hover:border-slate-700">
+                <input type="checkbox" name="moat-type" value="Brand/Distribution" class="rounded text-brand-500 focus:ring-brand-500">
+                <span class="text-slate-200 font-medium">Brand & Unique Distribution</span>
+              </label>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold uppercase text-slate-300 mb-1" for="idea-moat-notes">Moat Strategy & Defensibility Details</label>
+            <textarea id="idea-moat-notes" rows="3" placeholder="How do you prevent a well-funded competitor or OpenAI/Google from copying your product in a weekend?" class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm"></textarea>
+          </div>
+        </div>
+
+        <!-- Tab 4: Business Model & Unit Economics -->
+        <div id="modal-pane-m-economics" class="modal-pane hidden space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label class="block text-xs font-semibold uppercase text-slate-300 mb-1" for="idea-revenue-mechanism">Revenue Mechanism</label>
+              <select id="idea-revenue-mechanism" class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm">
+                <option value="SaaS Subscription">SaaS B2B Subscription</option>
+                <option value="Usage-Based / API">Usage-Based / API Metered</option>
+                <option value="Marketplace Take-Rate">Marketplace Take-Rate (Commission)</option>
+                <option value="One-Time License">One-Time License / Hardware</option>
+                <option value="Freemium + Addons">Freemium + Addons</option>
+                <option value="Transaction Fee">Fintech Transaction Fee</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold uppercase text-slate-300 mb-1" for="idea-arpu">ARPU / Price ($ / yr)</label>
+              <div class="relative">
+                <span class="absolute left-3 top-2 text-slate-500">$</span>
+                <input type="number" id="idea-arpu" oninput="calculateModalGrossMargin()" min="0" step="1" placeholder="1200" class="w-full pl-8 pr-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm">
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold uppercase text-slate-300 mb-1" for="idea-cogs">COGS to deliver ($ / yr)</label>
+              <div class="relative">
+                <span class="absolute left-3 top-2 text-slate-500">$</span>
+                <input type="number" id="idea-cogs" oninput="calculateModalGrossMargin()" min="0" step="1" placeholder="200" class="w-full pl-8 pr-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm">
+              </div>
+            </div>
+          </div>
+
+          <!-- Auto-Calculated Gross Margin -->
+          <div class="p-4 bg-slate-900/90 rounded-xl border border-slate-800 flex items-center justify-between">
+            <div>
+              <span class="text-xs uppercase font-semibold text-slate-400">Auto-Calculated Gross Margin</span>
+              <p class="text-xs text-slate-500 mt-0.5">Formula: ((ARPU - COGS) / ARPU) * 100</p>
+            </div>
+            <div class="text-right">
+              <span id="idea-margin-display" class="text-2xl font-bold text-emerald-400">--%</span>
+              <input type="hidden" id="idea-gross-margin" value="0">
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold uppercase text-slate-300 mb-1" for="idea-ltv">Estimated LTV ($)</label>
+              <div class="relative">
+                <span class="absolute left-3 top-2 text-slate-500">$</span>
+                <input type="number" id="idea-ltv" min="0" step="10" placeholder="3600" class="w-full pl-8 pr-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm">
+              </div>
+              <span class="text-[10px] text-slate-500 mt-1 block">Lifetime Customer Value</span>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold uppercase text-slate-300 mb-1" for="idea-cac">Estimated CAC ($)</label>
+              <div class="relative">
+                <span class="absolute left-3 top-2 text-slate-500">$</span>
+                <input type="number" id="idea-cac" min="0" step="10" placeholder="800" class="w-full pl-8 pr-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm">
+              </div>
+              <span class="text-[10px] text-slate-500 mt-1 block">Customer Acquisition Cost</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 5: Execution & Feasibility -->
+        <div id="modal-pane-m-execution" class="modal-pane hidden space-y-4">
+          <div>
+            <label class="block text-xs font-semibold uppercase text-slate-300 mb-1" for="idea-v1-scope">First Version (V1) Scope</label>
+            <textarea id="idea-v1-scope" rows="3" placeholder="What is the bare minimum product that provides the core magical moment? Strip away everything non-essential." class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm"></textarea>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold uppercase text-slate-300 mb-1" for="idea-weeks-launch">Estimated Weeks to Launch V1</label>
+              <input type="number" id="idea-weeks-launch" min="1" max="52" value="4" class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm">
+              <span class="text-[10px] text-slate-500 mt-1 block">Speed of execution is key. Aim for 2-6 weeks.</span>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold uppercase text-slate-300 mb-1" for="idea-upfront-capital">Upfront Capital Needed ($)</label>
+              <div class="relative">
+                <span class="absolute left-3 top-2 text-slate-500">$</span>
+                <input type="number" id="idea-upfront-capital" min="0" step="100" value="0" class="w-full pl-8 pr-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm">
+              </div>
+              <span class="text-[10px] text-slate-500 mt-1 block">Domains, cloud APIs, test ads, legal.</span>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold uppercase text-slate-300 mb-1" for="idea-risks">Regulatory & Operational Risks</label>
+            <textarea id="idea-risks" rows="2" placeholder="HIPAA, GDPR, platform risk (relying on single API), legal liability, IP friction." class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm"></textarea>
+          </div>
+        </div>
+
+        <!-- Modal Footer Actions -->
+        <div class="pt-4 border-t border-slate-800 flex items-center justify-between">
+          <button type="button" onclick="closeModal('modal-idea')" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 font-medium rounded-xl text-sm transition-colors">
+            Cancel
+          </button>
+          <button type="submit" id="btn-save-idea" class="px-5 py-2 bg-brand-600 hover:bg-brand-500 text-white font-medium rounded-xl text-sm transition-colors shadow-lg shadow-brand-600/30 flex items-center gap-2">
+            <i data-lucide="check" class="w-4 h-4"></i>
+            <span id="btn-save-idea-text">Save Research Profile</span>
+          </button>
+        </div>
+
+      </form>
+    </div>
+  </div>
+
+  <!-- 2. LOG CUSTOMER TOUCHPOINT MODAL -->
+  <div id="modal-evidence" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-panel w-full max-w-lg rounded-2xl border border-slate-800 shadow-2xl p-6">
+      <div class="flex items-center justify-between pb-4 border-b border-slate-800">
+        <div>
+          <h3 class="font-bold text-white text-lg">Log Customer Touchpoint</h3>
+          <p class="text-xs text-slate-400 mt-0.5">Proof of work: Record real feedback and tangible commitments.</p>
+        </div>
+        <button onclick="closeModal('modal-evidence')" class="text-slate-400 hover:text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="form-evidence" onsubmit="handleSaveEvidence(event)" class="mt-4 space-y-4 text-sm">
+        <input type="hidden" id="evidence-idea-id" value="">
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold uppercase text-slate-300 mb-1">Touchpoint Type *</label>
+            <select id="evidence-type" required class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+              <option value="1-on-1 Interview">1-on-1 Interview</option>
+              <option value="Field Observation">Field Observation</option>
+              <option value="Survey">Customer Survey</option>
+              <option value="Landing Page Test">Landing Page Test</option>
+              <option value="LOI/Pre-order">LOI / Pre-order Test</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold uppercase text-slate-300 mb-1">Date *</label>
+            <input type="date" id="evidence-date" required class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold uppercase text-slate-300 mb-1">Respondent Profile *</label>
+          <input type="text" id="evidence-respondent" required placeholder="e.g. Lead SRE at Series A fintech (50-person team)" class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold uppercase text-slate-300 mb-1">Key Takeaways & Direct Quotes *</label>
+          <textarea id="evidence-takeaways" required rows="3" placeholder="What surprised you? What was their reaction? What specific problem keeps them up at night?" class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"></textarea>
+        </div>
+
+        <div class="p-3 bg-slate-900/80 rounded-xl border border-slate-800 space-y-2">
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" id="evidence-has-commitment" class="rounded text-amber-500 focus:ring-amber-500">
+            <span class="text-xs font-bold text-amber-400">Tangible Commitment Signal Secured</span>
+          </label>
+          <input type="text" id="evidence-commitment-details" placeholder="e.g. Put down $50 deposit, Signed LOI, Provided intro to CFO" class="w-full px-3 py-1.5 bg-slate-950 border border-slate-700 rounded-lg text-white text-xs placeholder-slate-500">
+        </div>
+
+        <div class="pt-3 border-t border-slate-800 flex justify-end gap-2">
+          <button type="button" onclick="closeModal('modal-evidence')" class="px-4 py-2 bg-slate-800 text-slate-300 rounded-xl text-sm hover:bg-slate-700">Cancel</button>
+          <button type="submit" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-sm font-medium shadow-md shadow-emerald-600/30">Save Touchpoint</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 3. ADD HYPOTHESIS MODAL -->
+  <div id="modal-hypothesis" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-panel w-full max-w-lg rounded-2xl border border-slate-800 shadow-2xl p-6">
+      <div class="flex items-center justify-between pb-4 border-b border-slate-800">
+        <div>
+          <h3 class="font-bold text-white text-lg">Add Startup Assumption</h3>
+          <p class="text-xs text-slate-400 mt-0.5">Testable hypothesis regarding customer pain, pricing, or behavior.</p>
+        </div>
+        <button onclick="closeModal('modal-hypothesis')" class="text-slate-400 hover:text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="form-hypothesis" onsubmit="handleSaveHypothesis(event)" class="mt-4 space-y-4 text-sm">
+        <input type="hidden" id="hypothesis-idea-id" value="">
+
+        <div>
+          <label class="block text-xs font-semibold uppercase text-slate-300 mb-1">Assumption Statement *</label>
+          <textarea id="hypothesis-text" required rows="3" placeholder="e.g. We believe seed-stage engineering leads will pay $200/mo to avoid manual SOC2 audit preparation." class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"></textarea>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold uppercase text-slate-300 mb-1">Initial Status</label>
+          <select id="hypothesis-status" class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+            <option value="Untested">Untested (Requires Validation)</option>
+            <option value="Validated">Validated (Supported by Evidence)</option>
+            <option value="Invalidated">Invalidated (Disproven by Customer)</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold uppercase text-slate-300 mb-1">Supporting Notes / Reason</label>
+          <input type="text" id="hypothesis-notes" placeholder="e.g. 4 out of 5 interviewed CTOs confirmed they actively budget for this." class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+        </div>
+
+        <div class="pt-3 border-t border-slate-800 flex justify-end gap-2">
+          <button type="button" onclick="closeModal('modal-hypothesis')" class="px-4 py-2 bg-slate-800 text-slate-300 rounded-xl text-sm hover:bg-slate-700">Cancel</button>
+          <button type="submit" class="px-4 py-2 bg-brand-600 hover:bg-brand-500 text-white rounded-xl text-sm font-medium shadow-md shadow-brand-600/30">Add Assumption</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 4. LOG WEEKLY SPRINT MODAL -->
+  <div id="modal-sprint" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-panel w-full max-w-lg rounded-2xl border border-slate-800 shadow-2xl p-6">
+      <div class="flex items-center justify-between pb-4 border-b border-slate-800">
+        <div>
+          <h3 class="font-bold text-white text-lg">Log Weekly Sprint Update</h3>
+          <p class="text-xs text-slate-400 mt-0.5">Accountability feed: Research summary, blockers, and next targets.</p>
+        </div>
+        <button onclick="closeModal('modal-sprint')" class="text-slate-400 hover:text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="form-sprint" onsubmit="handleSaveSprint(event)" class="mt-4 space-y-4 text-sm">
+        <input type="hidden" id="sprint-idea-id" value="">
+
+        <div>
+          <label class="block text-xs font-semibold uppercase text-slate-300 mb-1">Sprint Week Starting *</label>
+          <input type="date" id="sprint-date" required class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold uppercase text-slate-300 mb-1">Research & Execution Summary *</label>
+          <textarea id="sprint-summary" required rows="3" placeholder="What key insights or milestones were accomplished this week?" class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"></textarea>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold uppercase text-slate-300 mb-1">Current Blockers</label>
+          <textarea id="sprint-blockers" rows="2" placeholder="What is slowing the team down? Where do you need peer help?" class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"></textarea>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold uppercase text-slate-300 mb-1">Next Week's Commitment Goals</label>
+          <textarea id="sprint-goals" rows="2" placeholder="Specific deliverables to achieve over the next 7 days." class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"></textarea>
+        </div>
+
+        <div class="pt-3 border-t border-slate-800 flex justify-end gap-2">
+          <button type="button" onclick="closeModal('modal-sprint')" class="px-4 py-2 bg-slate-800 text-slate-300 rounded-xl text-sm hover:bg-slate-700">Cancel</button>
+          <button type="submit" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-sm font-medium shadow-md shadow-indigo-600/30">Post Sprint Log</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 5. PEER REVIEW & SCORING MODAL -->
+  <div id="modal-review" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-panel w-full max-w-xl rounded-2xl border border-slate-800 shadow-2xl p-6">
+      <div class="flex items-center justify-between pb-4 border-b border-slate-800">
+        <div>
+          <h3 class="font-bold text-white text-lg">Peer Review & Scoring</h3>
+          <p id="review-modal-subtitle" class="text-xs text-slate-400 mt-0.5">Rate idea on a 1-10 scale across the 5 weighted criteria.</p>
+        </div>
+        <button onclick="closeModal('modal-review')" class="text-slate-400 hover:text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="form-review" onsubmit="handleSaveReview(event)" class="mt-4 space-y-4 text-sm">
+        <input type="hidden" id="review-idea-id" value="">
+
+        <!-- Live Score Summary Banner -->
+        <div class="p-4 bg-gradient-to-r from-brand-950/80 to-slate-900 rounded-xl border border-brand-800/50 flex items-center justify-between">
+          <div>
+            <span class="text-xs uppercase font-semibold text-brand-300">Your Weighted Score</span>
+            <p class="text-[11px] text-slate-400">Calculated according to cohort weights</p>
+          </div>
+          <div class="text-right">
+            <span id="review-weighted-display" class="text-3xl font-extrabold text-white">7.5</span>
+            <span class="text-xs text-slate-400 font-normal"> / 10</span>
+          </div>
+        </div>
+
+        <!-- 1. Customer Demand (30%) -->
+        <div class="space-y-1">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-semibold text-slate-200">1. Customer Demand (30% weight)</label>
+            <span id="val-score-demand" class="text-xs font-bold text-brand-400">7 / 10</span>
+          </div>
+          <p class="text-[11px] text-slate-400">Is this a genuine hair-on-fire pain? Have customers demonstrated willingness to pay?</p>
+          <input type="range" id="score-demand" min="1" max="10" value="7" oninput="updateReviewCalculation()" class="w-full">
+        </div>
+
+        <!-- 2. Market Potential (20%) -->
+        <div class="space-y-1">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-semibold text-slate-200">2. Market Potential (20% weight)</label>
+            <span id="val-score-market" class="text-xs font-bold text-brand-400">7 / 10</span>
+          </div>
+          <p class="text-[11px] text-slate-400">Is TAM/SAM sufficiently large and expanding? Is the "Why Now" catalyst compelling?</p>
+          <input type="range" id="score-market" min="1" max="10" value="7" oninput="updateReviewCalculation()" class="w-full">
+        </div>
+
+        <!-- 3. Unit Economics (20%) -->
+        <div class="space-y-1">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-semibold text-slate-200">3. Unit Economics (20% weight)</label>
+            <span id="val-score-econ" class="text-xs font-bold text-brand-400">7 / 10</span>
+          </div>
+          <p class="text-[11px] text-slate-400">Healthy gross margins (>70%) and realistic LTV:CAC (>3:1 ratio)?</p>
+          <input type="range" id="score-econ" min="1" max="10" value="7" oninput="updateReviewCalculation()" class="w-full">
+        </div>
+
+        <!-- 4. Team-Idea Fit & Speed (20%) -->
+        <div class="space-y-1">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-semibold text-slate-200">4. Team-Idea Fit & Speed (20% weight)</label>
+            <span id="val-score-fit" class="text-xs font-bold text-brand-400">8 / 10</span>
+          </div>
+          <p class="text-[11px] text-slate-400">Does the founder have unfair insight? Can they ship V1 within 2-6 weeks?</p>
+          <input type="range" id="score-fit" min="1" max="10" value="8" oninput="updateReviewCalculation()" class="w-full">
+        </div>
+
+        <!-- 5. Defensibility (10%) -->
+        <div class="space-y-1">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-semibold text-slate-200">5. Defensibility & Moat (10% weight)</label>
+            <span id="val-score-moat" class="text-xs font-bold text-brand-400">6 / 10</span>
+          </div>
+          <p class="text-[11px] text-slate-400">Network effects, IP, or switching barriers to survive fast-followers?</p>
+          <input type="range" id="score-moat" min="1" max="10" value="6" oninput="updateReviewCalculation()" class="w-full">
+        </div>
+
+        <!-- Qualitative Comments -->
+        <div>
+          <label class="block text-xs font-semibold uppercase text-slate-300 mb-1">Founder Feedback & Constructive Critique</label>
+          <textarea id="review-comments" rows="3" placeholder="What are the biggest blind spots? What would convince you to invest or join?" class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"></textarea>
+        </div>
+
+        <div class="pt-3 border-t border-slate-800 flex justify-end gap-2">
+          <button type="button" onclick="closeModal('modal-review')" class="px-4 py-2 bg-slate-800 text-slate-300 rounded-xl text-sm hover:bg-slate-700">Cancel</button>
+          <button type="submit" class="px-4 py-2 bg-brand-600 hover:bg-brand-500 text-white rounded-xl text-sm font-medium shadow-md shadow-brand-600/30">Submit Peer Review</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 6. ADD COMPETITOR MODAL -->
+  <div id="modal-competitor" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-panel w-full max-w-md rounded-2xl border border-slate-800 shadow-2xl p-6">
+      <div class="flex items-center justify-between pb-4 border-b border-slate-800">
+        <div>
+          <h3 class="font-bold text-white text-lg">Add Competitor</h3>
+          <p class="text-xs text-slate-400 mt-0.5">Map direct & indirect incumbents to identify exploitable gaps.</p>
+        </div>
+        <button onclick="closeModal('modal-competitor')" class="text-slate-400 hover:text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="form-competitor" onsubmit="handleSaveCompetitor(event)" class="mt-4 space-y-4 text-sm">
+        <input type="hidden" id="competitor-idea-id" value="">
+
+        <div>
+          <label class="block text-xs font-semibold uppercase text-slate-300 mb-1">Competitor Name *</label>
+          <input type="text" id="competitor-name" required placeholder="e.g. Vanta, Linear, Datadog..." class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold uppercase text-slate-300 mb-1">Type</label>
+            <select id="competitor-type" class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+              <option value="Direct">Direct</option>
+              <option value="Indirect">Indirect / Alternative</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold uppercase text-slate-300 mb-1">Pricing Model</label>
+            <input type="text" id="competitor-pricing" placeholder="e.g. $10k/yr, Freemium" class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold uppercase text-slate-300 mb-1">Their Core Strength</label>
+          <input type="text" id="competitor-strength" placeholder="e.g. Established brand, Enterprise sales team" class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold uppercase text-slate-300 mb-1">Exploitable Gap (Your Advantage) *</label>
+          <textarea id="competitor-gap" required rows="2" placeholder="e.g. Too complex for startups, takes 6 weeks to set up, 10x more expensive" class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"></textarea>
+        </div>
+
+        <div class="pt-3 border-t border-slate-800 flex justify-end gap-2">
+          <button type="button" onclick="closeModal('modal-competitor')" class="px-4 py-2 bg-slate-800 text-slate-300 rounded-xl text-sm hover:bg-slate-700">Cancel</button>
+          <button type="submit" class="px-4 py-2 bg-brand-600 hover:bg-brand-500 text-white rounded-xl text-sm font-medium shadow-md shadow-brand-600/30">Save Competitor</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- App Logic Scripts -->
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
